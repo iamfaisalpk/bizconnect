@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@source "../features/home/*.tsx";
+@source "../features/auth/components/*.tsx";
+@source "../features/business-profile/components/*.tsx";
+@source "../features/dashboard/*.tsx";
+@source "../features/dashboard/components/*.tsx";
+@source "../features/dashboard/data/*.ts";
+@source "../components/layout/*.tsx";
+@source "../app/dashboard/**/*.tsx";
+@source "../app/b/**/*.tsx";
+
+@source "../components/shared/*.tsx";
+@source "../features/business-profile/*.tsx";
+@source "../features/branches/*.tsx";
+@source "../features/qr-code/*.tsx";
+@source "../features/offers/*.tsx";
+@source "../features/public-profile/*.tsx";
+@source "../features/analytics/*.tsx";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
