@@ -3,7 +3,7 @@ import { useBusinessStore } from "@/store/useBusinessStore";
 import { Store } from "lucide-react";
 
 import type { BusinessProfile } from "@/types/business";
-import Link from "next/link";
+import { useShareLink } from "@/features/qr-code/useShareLink";
 
 export function BusinessLogo({ profile, large = false }: { profile: BusinessProfile; large?: boolean }) {
   return (
@@ -17,7 +17,7 @@ export function BusinessLogo({ profile, large = false }: { profile: BusinessProf
 
 export function BusinessProfileCard({ profile }: { profile: BusinessProfile }) {
   const visible = useBusinessStore(state => state.visible);
-  const url = useBusinessStore(state => state.shareUrl);
+  const link = useShareLink();
 
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
@@ -41,8 +41,10 @@ export function BusinessProfileCard({ profile }: { profile: BusinessProfile }) {
         </div>
         <h3 className="mt-3 truncate text-xl font-semibold tracking-tight">{profile.name}</h3>
         <p className="mt-0.5 truncate text-slate-600">{profile.category} · {profile.city}</p>
-        {visible ? url ? <ProfileActions url={url} /> :
-          <Link className="mt-4 block text-blue-700 underline" href="/dashboard/qr-code">Publish and share your QR code</Link>
+        {visible ? <>
+          <p className="mt-4 text-sm text-slate-600">Test link without images. Shared copies cannot be updated or revoked. {link?.note}</p>
+          {link?.url && <ProfileActions url={link.url} />}
+        </>
           : <p className="mt-4">Enable public visibility in Settings to share your link.</p>}
       </div>
     </section>

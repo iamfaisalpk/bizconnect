@@ -61,10 +61,6 @@ export function publicSnapshot(slug: string) {
 
 type Changes = Partial<Pick<BusinessData, "profile" | "offers" | "branches" | "visible" | "showHours" | "showEmail">>;
 type BusinessState = BusinessData & {
-  shareUrl: string;
-  publishing: boolean;
-  publishError: string;
-  publish: (start?: boolean) => void;
   // Reset cached dashboard editors when another page saves the profile.
   profileRevision: number;
   owner: string | null;
@@ -82,44 +78,6 @@ function snapshot(state: BusinessState): BusinessData {
 }
 
 export const useBusinessStore = create<BusinessState>((set, get) => {
-  let queue = Promise.resolve();
-  let revision = 0;
-  const idle = { shareUrl: "", publishing: false, publishError: "" };
-
-  function publish(start = false) {
-    const { owner, profile, visible, completed } = get();
-    if (!owner || !completed) return;
-    const key = "bizconnect.publish." + owner;
-    let secret = localStorage.getItem(key);
-    if (!secret && !start) return;
-    if (!secret) {
-      secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, "0")).join("");
-      localStorage.setItem(key, secret);
-    }
-    const body = visible ? publicSnapshot(profile.slug) : "null";
-    if (!body) return;
-    const current = ++revision;
-    set({ ...idle, publishing: true });
-    // Serialize edits so an older upload cannot undo a later visibility change.
-    queue = queue.then(async () => {
-      try {
-        const response = await fetch("/api/public-profile", {
-          method: "POST", headers: { "Content-Type": "application/json", "x-edit-key": secret },
-          body, signal: AbortSignal.timeout(30000),
-        });
-        if (response.status === 413) throw new Error("Reduce image sizes and try again.");
-        if (!response.ok) throw new Error(response.status === 422 || response.status === 503
-          ? await response.text() : "Could not update the public profile.");
-        const { origin, id } = await response.json();
-        if (current === revision) set({ ...idle, shareUrl: visible ? origin + "/b/" + profile.slug + "?id=" + id : "" });
-      } catch (error) {
-        const publishError = "Public profile update failed. " + (error instanceof Error ? error.message : "Please retry.");
-        if (current === revision) set({ ...idle, publishError });
-        toast.error(publishError + " The previous version may still be online.");
-      }
-    });
-  }
-
   function write(data: BusinessData, refreshEditors = false) {
     const { owner } = get();
     if (!owner) return false;
@@ -135,18 +93,15 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
   }
 
   return {
-    ...initial, ...idle, publish, profileRevision: 0, owner: null, saved: true,
+    ...initial, profileRevision: 0, owner: null, saved: true,
     load(owner, force = false) {
       if (owner === get().owner && !force) return;
-      revision++;
-      set(idle);
       try {
         const data = read(owner ? localStorage.getItem(prefix + owner) : null);
         const taken = owner && data.completed ? takenSlugs(owner) : [];
         const completed = data.completed === true && !!owner &&
           [0, 1, 2, 3].every(i => !Object.keys(validateStep(data.profile, i, taken)).length);
         set({ ...snapshot({ ...get(), ...data }), owner, completed, saved: true, profileRevision: get().profileRevision + 1 });
-        publish();
       } catch {
         set({ ...initial, owner, saved: false });
       }
@@ -173,7 +128,6 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
         toast.error("Unable to save. Check browser storage or use a smaller image.");
         return false;
       }
-      publish();
       toast.success("Changes saved");
       return true;
     },
@@ -181,8 +135,6 @@ export const useBusinessStore = create<BusinessState>((set, get) => {
       const { owner } = get();
       if (!owner) return;
       try {
-        set({ visible: false });
-        publish();
         localStorage.removeItem(prefix + owner);
         set({ ...initial, saved: true, profileRevision: get().profileRevision + 1 });
         window.dispatchEvent(new Event("business-updated"));

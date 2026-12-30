@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { decodeSnapshot } from "@/features/qr-code/snapshot";
+import { use, useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowUpRight, Globe, Mail, MapPin, MessageCircle, Phone, Store } from "lucide-react";
 import { publicSnapshot } from "@/store/useBusinessStore";
 import type { BusinessData, BusinessProfile, Platform } from "@/types/business";
@@ -12,7 +13,7 @@ import { customIcons, icons } from "@/features/business-profile/components/socia
 import { webHost } from "@/features/business-profile/utils/business-validation";
 
 function subscribe(refresh: () => void) {
-  const events = ["storage", "business-updated", "pageshow", "focus"];
+  const events = ["hashchange", "storage", "business-updated", "pageshow", "focus"];
   events.forEach(event => window.addEventListener(event, refresh));
   return () => events.forEach(event => window.removeEventListener(event, refresh));
 }
@@ -51,9 +52,23 @@ function foreground(color: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#000" : "#fff";
 }
 
-export default function PublicProfile({ slug, published }: { slug: string; published?: string | null }) {
-  const raw = useSyncExternalStore(subscribe, () => published === undefined ? publicSnapshot(slug) : published, () => published);
+export default function PublicProfile({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => undefined);
+  const shared = hash?.startsWith("#v") ? hash : "";
+  const local = useSyncExternalStore(subscribe, () => shared ? null : publicSnapshot(slug), () => undefined);
+  const [decoded, setDecoded] = useState<{ hash: string; slug: string; raw: string | null }>();
+  useEffect(() => {
+    if (!shared) return;
+    let active = true;
+    decodeSnapshot(shared, slug).catch(() => null).then(raw => {
+      if (active) setDecoded({ hash: shared, slug, raw });
+    });
+    return () => { active = false; };
+  }, [shared, slug]);
+  const raw = shared ? decoded?.hash === shared && decoded.slug === slug ? decoded.raw : undefined : local;
   const day = useToday();
+  if (shared && raw === null) return <p className="m-auto p-6">Could not read this code. Scan the latest QR in an up-to-date browser.</p>;
   if (raw === undefined) return <p className="m-auto" role="status">Loading business…</p>;
   if (!raw) return (
     <main className="grid min-h-dvh place-content-center bg-white p-6 text-center font-sans text-slate-900">
@@ -74,6 +89,7 @@ export default function PublicProfile({ slug, published }: { slug: string; publi
 
   return (
     <main className="min-h-dvh bg-white font-sans text-slate-900 scheme-light wrap-anywhere">
+      {shared && <p className="bg-slate-100 p-2 text-center text-sm">Test profile · Unverified copy from a shared link</p>}
       <header className="pb-10 text-center">
         <div className="relative h-44 overflow-hidden bg-cover bg-center sm:h-66 lg:h-76"
           style={{ backgroundColor: p.color, backgroundImage: p.cover ? 'url("' + p.cover + '")' : undefined }}>
@@ -101,7 +117,11 @@ export default function PublicProfile({ slug, published }: { slug: string; publi
         </div>
       </header>
       <nav aria-label="Explore business" className="sticky top-0 z-10 flex justify-center gap-6 border-y border-slate-200 bg-white px-3 py-4 text-sm font-semibold shadow-xs">
-        <a href="#offers">Offers</a><a href="#locations">Locations</a>{!!links.length && <a href="#links">Links</a>}
+        {["Offers", "Locations", ...(links.length ? ["Links"] : [])].map(label => (
+          <button type="button" key={label} onClick={() => document.getElementById(label.toLowerCase())?.scrollIntoView()}>
+            {label}
+          </button>
+        ))}
       </nav>
       <div className="mx-auto max-w-5xl space-y-12 px-5 py-10 sm:px-8">
         <section id="offers" className="scroll-mt-20">

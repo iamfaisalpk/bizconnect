@@ -35,10 +35,10 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-## Sharing a business QR code
+## Sharing a test QR code
 
-Open Dashboard → QR Code in the browser containing the business and select **Publish profile**. Download a new QR after changing the slug, server address or deployment. Old browser-only codes have no publication ID.
+Open Dashboard → QR Code on your public Vercel deployment. Scan the new code or copy the full link including the fragment. No Redis or Firebase configuration is needed. Old server links must be replaced.
 
-- For local testing run `npm run dev -- --hostname 0.0.0.0`. Keep the phone on the same Wi-Fi and allow the dev server on your private network. Local snapshots are stored in the ignored `.bizconnect/` directory.
-- On Vercel, connect Upstash Redis and set server-only `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL` and `KV_REST_API_TOKEN`). Redeploy, then publish from the public production domain. The phone needs access to that deployment. Local accounts and drafts do not transfer to another domain.
-- The browser stores the private edit key. Hide the profile and wait for the update before deleting browser data. Anyone with the public link can read the published details. This demo allows anonymous creation of records. Add authenticated publishing and abuse limits before opening registration to untrusted users.
+For local testing, run `npm run dev -- --hostname 0.0.0.0` and connect both devices to the same Wi-Fi. If automatic address detection selects a VPN, set `NEXT_PUBLIC_APP_URL` to the reachable LAN or deployed origin and restart the dev server.
+
+The QR contains a compressed, editable copy of public text. Use test data only. Images are excluded. Large profiles may share fewer fields as indicated in the dashboard. Changes and visibility settings cannot revoke existing copies. Generate a new code after edits.
