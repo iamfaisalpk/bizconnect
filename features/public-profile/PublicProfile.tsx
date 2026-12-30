@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { ArrowUpRight, Globe, Mail, MapPin, MessageCircle, Phone, Store } from "lucide-react";
 import { publicSnapshot } from "@/store/useBusinessStore";
 import type { BusinessData, BusinessProfile, Platform } from "@/types/business";
@@ -51,16 +51,15 @@ function foreground(color: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? "#000" : "#fff";
 }
 
-export default function PublicProfile({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
-  const raw = useSyncExternalStore(subscribe, () => publicSnapshot(slug), () => undefined);
+export default function PublicProfile({ slug, published }: { slug: string; published?: string | null }) {
+  const raw = useSyncExternalStore(subscribe, () => published === undefined ? publicSnapshot(slug) : published, () => published);
   const day = useToday();
   if (raw === undefined) return <p className="m-auto" role="status">Loading business…</p>;
   if (!raw) return (
     <main className="grid min-h-dvh place-content-center bg-white p-6 text-center font-sans text-slate-900">
       <Store className="mx-auto mb-5 text-blue-600" size={40} />
       <h1 className="text-3xl font-bold tracking-tight">Business not found</h1>
-      <p className="mt-3 max-w-sm text-slate-600">This page may be hidden, have a new address or be unavailable in this browser.</p>
+      <p className="mt-3 max-w-sm text-slate-600">This page may be hidden or have a new address.</p>
       <Link className="mt-6 font-semibold text-blue-700" href="/">Visit BizConnect</Link>
     </main>
   );

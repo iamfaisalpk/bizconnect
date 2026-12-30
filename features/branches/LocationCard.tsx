@@ -1,4 +1,5 @@
 import { MapPin, Phone } from "lucide-react";
+import { webHost } from "@/features/business-profile/utils/business-validation";
 import type { LocationInfo } from "@/types/business";
 
 export function addressOf(place: LocationInfo) {
@@ -13,7 +14,7 @@ export function LocationCard({ place, name, image, children }: {
   place: LocationInfo; name: string; image?: string; children?: React.ReactNode;
 }) {
   const address = addressOf(place);
-  const directions = place.maps || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
+  const directions = webHost(place.maps) ? place.maps : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
   return (
     <article className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs wrap-anywhere">
       {image && <div role="img" aria-label={name} className="h-40 bg-cover bg-center" style={{ backgroundImage: 'url("' + image + '")' }} />}

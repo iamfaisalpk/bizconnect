@@ -5,14 +5,12 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
-import { Heading, panel, secondary } from "@/components/shared/Management";
+import { Heading, panel, primary, secondary } from "@/components/shared/Management";
 import { useBusinessStore } from "@/store/useBusinessStore";
-import { publicUrl } from "@/features/business-profile/utils/generate-business-slug";
 import { ProfileActions } from "@/features/qr-code/ProfileActions";
 
 export default function QRCodePanel() {
-  const { profile, visible } = useBusinessStore();
-  const url = publicUrl(profile.slug);
+  const { profile, visible, shareUrl: url, publish, publishing, publishError } = useBusinessStore();
   const container = useRef<HTMLDivElement>(null);
 
   async function download(format: "png" | "svg") {
@@ -45,7 +43,17 @@ export default function QRCodePanel() {
   return (
     <div className="space-y-6">
       <Heading title="QR Code" caption="Share one address across your menus, signs and packaging." />
-      {!visible ? <p className={panel}>This site is hidden. <Link className="text-blue-700 underline" href="/dashboard/settings">Enable public visibility</Link></p> :
+      {publishing ? <p className={panel} role="status">Updating public profile…</p> :
+        publishError ? <div className={panel} role="alert">
+          <p>{publishError} A previous version may still be online.</p>
+          <button className={primary + " mt-4"} onClick={() => publish(true)}>Retry</button>
+        </div> :
+        !visible ? <p className={panel}>This site is hidden. <Link className="text-blue-700 underline" href="/dashboard/settings">Enable public visibility</Link></p> :
+        !url ? <div className={panel}>
+          <p>Publish your public business details, offers and active locations so anyone with the QR code can view them. Saved edits will update the page automatically.</p>
+          <p className="mt-2">Use this browser to manage the page. Hide it before clearing browser data.</p>
+          <button className={primary + " mt-4"} onClick={() => publish(true)}>Publish profile</button>
+        </div> :
         <div className={panel + " grid items-center gap-8 xl:grid-cols-[20rem_1fr]"}>
           <div ref={container} className="mx-auto w-full max-w-80 overflow-hidden rounded-xl border border-slate-200">
             <QRCodeSVG value={url} level="M" title={url} marginSize={4} size={1024} className="h-auto w-full" />
@@ -59,7 +67,8 @@ export default function QRCodePanel() {
               </button>)}
             </div>
             <p className="rounded-xl bg-blue-50 p-4 leading-relaxed text-blue-950">
-              This demo stores data in this browser only. Other devices won’t have your business data.
+              For local testing, keep the server running and both devices on the same Wi-Fi.
+              Use your public deployment for printed codes.
               Changing the slug requires a new QR code. If sharing is unavailable, Share copies the link.
             </p>
           </div>
